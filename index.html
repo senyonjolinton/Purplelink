@@ -77,6 +77,16 @@ select:focus,input:focus{border-color:var(--violet);outline:none}
 .rhead h3{font-size:20px}.rhead p{margin:0;color:var(--muted)}
 .trip{border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
 .trip[open]{border-color:var(--violet)}
+.trip.sel{border-color:var(--glow);box-shadow:0 0 0 2px var(--glow)}
+.trip .chosen,.trip .gone{display:none}.trip.sel .chosen{display:inline;background:var(--glow);color:#fff}
+.trip.gone{opacity:.55}.trip.gone .gone{display:inline}.trip.gone .chosen{display:none}
+.pick{margin-top:14px;min-height:42px;font-size:15px}.pick:disabled{opacity:.5;cursor:not-allowed}
+.legh{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--violet);margin:18px 0 0}
+.rtotal{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px;margin-top:8px;background:var(--night2);color:#E9DEFF;border-radius:14px;padding:14px 18px;box-shadow:0 12px 30px -12px #000a;font-size:15px}
+.rtotal .sum{text-align:right;font-size:13px}.rtotal .sum b{display:block;font:700 26px Sora,sans-serif;color:#fff}
+.hide{display:none!important}
+.tt-t thead th small{display:block;font:500 11.5px Figtree,sans-serif;opacity:.8}.tt-t td i{font-weight:500}
+#go{grid-column-end:-1}
 .trip summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px}
 .trip summary::-webkit-details-marker{display:none}
 .tt{font:700 24px Sora,sans-serif}.tt small{font:500 15px Figtree,sans-serif;color:var(--muted);margin:0 6px}
@@ -229,9 +239,11 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}footer a{text-
 <label class="w2">To<select id="to"></select></label>
 <label>Date<input type="date" id="date"></label>
 <label>Leaving after<input type="time" id="after" value="06:00" step="60"></label>
+<label class="w2">Ticket<select id="ret"><option value="s">Single</option><option value="r">Return</option></select></label>
+<label class="rf hide">Return date<input type="date" id="rdate"></label>
+<label class="rf hide">Returning after<input type="time" id="rafter" value="17:00" step="60"></label>
 <label>Adults<select id="ad"></select></label>
 <label>Children (5–15)<select id="ch"></select></label>
-<label class="w2">Ticket<select id="ret"><option value="s">Single</option><option value="r">Return (same day)</option></select></label>
 <button id="go" class="btn main" type="submit">Find trains</button>
 </form>
 <div class="opts"><label><input type="checkbox" id="rc"> I have a railcard (a third off adult fares)</label></div>
@@ -241,11 +253,11 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}footer a{text-
 
 <section class="band" id="timetable"><div class="wrap">
 <h2 id="ttH">Timetable: London to Manchester</h2>
-<p class="lead">Eleven trains a day in each direction, one every hour. Trains call at 18 stations to pick up and set down: London Baker Street, Harrow-on-the-Hill, Amersham, Aylesbury, Winslow, Milton Keynes Central, Northampton, Rugby, Coventry, Birmingham International, Tame Bridge Parkway, Wolverhampton, Stafford, Stoke-on-Trent, Congleton, Bramhall, Stockport and Manchester Piccadilly. With <b>All timing points</b> switched on you also see the stations, junctions and loops trains pass, with passing times.</p>
+<p class="lead">Trains to Manchester leave London Baker Street every hour from 06:28 to 16:28. Trains to London leave Manchester Piccadilly every hour from 06:00 to 19:00, and from 20:00 to 23:00 evening trains run from Manchester as far as Birmingham International. Trains call at 18 stations to pick up and set down: London Baker Street, Harrow-on-the-Hill, Amersham, Aylesbury, Winslow, Milton Keynes Central, Northampton, Rugby, Coventry, Birmingham International, Tame Bridge Parkway, Wolverhampton, Stafford, Stoke-on-Trent, Congleton, Bramhall, Stockport and Manchester Piccadilly. With <b>All timing points</b> switched on you also see the stations, junctions and loops trains pass, with passing times.</p>
 <div class="ttbar">
 <div class="seg" role="group" aria-label="Direction"><button type="button" id="dN" aria-pressed="true">To Manchester</button><button type="button" id="dS" aria-pressed="false">To London</button></div>
 <div class="seg" role="group" aria-label="Timetable view"><button type="button" id="vS" aria-pressed="true">Stations</button><button type="button" id="vA" aria-pressed="false">All timing points</button></div>
-<span class="note" style="margin:0">Mondays to Fridays · departure times; the last row is the arrival</span>
+<span class="note" style="margin:0">Mondays to Fridays · departure times; <i>italic</i> times are arrivals</span>
 </div>
 <div class="scroll"><table class="tt-t" id="tt"></table></div>
 </div></section>
@@ -260,7 +272,7 @@ footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}footer a{text-
 <dl>
 <dt>Peak</dt><dd>Mondays to Fridays, trains leaving before 09:30 or between 16:00 and 18:59.</dd>
 <dt>Off-peak</dt><dd>All other trains, and all day at weekends. About 40% cheaper than peak.</dd>
-<dt>Returns</dt><dd>Same-day return costs 1.8 times the single fare.</dd>
+<dt>Returns</dt><dd>Come back the same day or any later day. Each way is 10% off the single fare, so an off-peak return costs 1.8 times the off-peak single.</dd>
 <dt>Children</dt><dd>Ages 5 to 15 travel at half price. Under 5s go free.</dd>
 <dt>Railcards</dt><dd>A third off adult fares with a valid national railcard.</dd>
 <dt>No extras</dt><dd>No booking fees. Tickets from station machines, ticket offices or on board.</dd>
@@ -360,7 +372,8 @@ const R=[["London Baker Street","06:28","a","s"],["Finchley Road","06:34","a","p
 const HC=["1Z01","1Z03","1Z05","1Z07","1Z09","1Z11","1Z13","1Z15","1Z17","1Z21","1Z23"];
 // Up workings (Manchester to London), times of 1Z02 in minutes: [station, arrive, depart]; .5 = half minute
 const U=[["Manchester Piccadilly",360,360],["Stockport",369.5,370.5],["Bramhall",377,378],["Congleton",398,399],["Stoke-on-Trent",414,415],["Stafford",435,436],["Wolverhampton",452,454],["Tame Bridge Parkway",468,469],["Birmingham International",485,487],["Coventry",496,497],["Rugby",511,512],["Northampton",527,528],["Milton Keynes Central",544,546],["Winslow",560,561],["Aylesbury",582,583],["Amersham",600,601],["Harrow-on-the-Hill",627,628],["London Baker Street",649,649]];
-const HU=["1Z02","1Z04","1Z06","1Z08","1Z10","1Z12","1Z14","1Z16","1Z18","1Z20","1Z22"];
+// hourly from Manchester 06:00 to 19:00 through to London; 20:00 to 23:00 run to Birmingham International only
+const HU=Array.from({length:18},(_,k)=>"1Z"+String(2+2*k).padStart(2,"0"));
 // approximate route miles from Baker Street, used for fares; hubs get a gold marker
 const MI={"London Baker Street":0,"Harrow-on-the-Hill":9,"Amersham":24,"Aylesbury":39,"Winslow":52,"Milton Keynes Central":63,"Northampton":78,"Rugby":98,"Coventry":109,"Birmingham International":119,"Tame Bridge Parkway":133,"Wolverhampton":141,"Stafford":157,"Stoke-on-Trent":173,"Congleton":186,"Bramhall":202,"Stockport":206,"Manchester Piccadilly":212};
 const HUB=new Set(["London Baker Street","Milton Keynes Central","Birmingham International","Wolverhampton","Manchester Piccadilly"]);
@@ -373,6 +386,9 @@ const r10=x=>Math.round(x*10)/10;
 const N=R.filter(r=>r[3]==="s").map(r=>({n:r[0],arr:toM(r[1]),dep:toM(r[1])}));
 const SB=U.map(u=>({n:u[0],arr:u[1],dep:u[2]}));
 const ST=N.map(s=>({n:s.n,mi:MI[s.n]}));
+const BHI=SB.findIndex(s=>s.n==="Birmingham International");
+const TN=HC.map((h,k)=>({h,off:60*k,to:N.length-1}));
+const TS=HU.map((h,k)=>({h,off:60*k,to:k<14?SB.length-1:BHI}));
 const has=(mask,k)=>mask==="a"||(mask==="n"&&k<9)||(mask==="f"&&k===0);
 // fares: anchored on Baker Street to Amersham = £8.80 peak, £5.30 off-peak
 function peakFare(d){return r10(d<=24?2.8+0.25*d:8.8+0.10*(d-24))}
@@ -389,8 +405,8 @@ function drawTT(){
     head=HC;
     body=rows.map(r=>'<tr class="'+r[3]+'"><td>'+r[0]+(r[3]==="p"?' <small>(passes)</small>':'')+'</td>'+HC.map((h,k)=>'<td>'+(has(r[2],k)?fmt(toM(r[1])+60*k):"")+'</td>').join("")+'</tr>');
   }else{
-    head=HU;
-    body=SB.map((s,i)=>'<tr class="s"><td>'+s.n+'</td>'+HU.map((h,k)=>'<td>'+fmt((i===SB.length-1?s.arr:s.dep)+60*k)+'</td>').join("")+'</tr>');
+    head=TS.map(x=>x.h+(x.to<SB.length-1?'<small>to Birm. Intl</small>':''));
+    body=SB.map((s,i)=>'<tr class="s"><td>'+s.n+'</td>'+TS.map(x=>'<td>'+(i>x.to?'':i===x.to?'<i>'+fmt(s.arr+x.off)+'</i>':fmt(s.dep+x.off))+'</td>').join("")+'</tr>');
   }
   $("tt").innerHTML='<thead><tr><th scope="col">Station</th>'+head.map(h=>'<th scope="col">'+h+'</th>').join("")+'</tr></thead><tbody>'+body.join("")+'</tbody>';
   $("ttH").textContent=up?"Timetable: Manchester to London":"Timetable: London to Manchester";
@@ -408,7 +424,7 @@ $("ft").tBodies[0].innerHTML=N.map((s,i)=>i===0?'<tr class="hub"><td>'+s.n+'</td
 $("manOff").textContent=offFare(MI["Manchester Piccadilly"]).toFixed(2);
 $("fFrom").textContent=gbp(Math.min(...ST.slice(1).map((s,i)=>offFare(s.mi-ST[i].mi))));
 
-// planner: any two of the 18 stations, either direction
+// planner: any two of the 18 stations, either direction, single or return
 const f=$("from"),t=$("to");
 ST.forEach((s,i)=>f.add(new Option(s.n,i)));
 function fillTo(){const keep=t.value===""?-1:+t.value;t.innerHTML="";ST.forEach((s,i)=>{if(i!==+f.value)t.add(new Option(s.n,i))});t.value=(keep>=0&&keep!==+f.value)?keep:(+f.value===ST.length-1?0:ST.length-1)}
@@ -416,41 +432,98 @@ f.onchange=fillTo;fillTo();
 for(let i=0;i<=8;i++){$("ad").add(new Option(i,i));$("ch").add(new Option(i,i))}
 $("ad").value=1;$("ch").value=0;
 const now=new Date();
-$("date").value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
-try{const s=JSON.parse(localStorage.getItem("pl-plan2")||"null");if(s){f.value=s.f;fillTo();t.value=s.t;$("ad").value=s.a;$("ch").value=s.c;$("ret").value=s.r;$("rc").checked=s.rc}}catch(e){}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+$("date").value=iso(now);$("rdate").value=iso(now);
+function showRet(){const r=$("ret").value==="r";document.querySelectorAll(".rf").forEach(el=>el.classList.toggle("hide",!r))}
+function syncDates(){$("rdate").min=$("date").value;if($("rdate").value<$("date").value)$("rdate").value=$("date").value}
+$("date").addEventListener("change",syncDates);
+try{const s=JSON.parse(localStorage.getItem("pl-plan3")||"null");if(s){f.value=s.f;fillTo();t.value=s.t;$("ad").value=s.a;$("ch").value=s.c;$("ret").value=s.r;$("rc").checked=s.rc;if(s.ra)$("rafter").value=s.ra}}catch(e){}
+showRet();syncDates();
 
 function isPeak(day,dep){const wk=day>=1&&day<=5;return wk&&(dep<570||(dep>=960&&dep<1140))}
+const dayOf=v=>{const [y,mo,d]=(v||"").split("-").map(Number);return y?new Date(y,mo-1,d).getDay():now.getDay()};
+const longDate=v=>{const [y,mo,d]=v.split("-").map(Number);return new Date(y,mo-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
+// trains between two stations leaving at or after `after` (minutes)
+function journeys(a,b,after){
+  const south=a>b,L=south?SB:N,T=south?TS:TN;
+  const ia=L.findIndex(s=>s.n===ST[a].n),ib=L.findIndex(s=>s.n===ST[b].n);
+  const all=T.filter(x=>x.to>=ib).map(x=>({h:x.h,off:x.off,dep:L[ia].dep+x.off,arr:L[ib].arr+x.off}));
+  return {L,ia,ib,len:L[ib].arr-L[ia].dep,dist:Math.abs(ST[b].mi-ST[a].mi),first:all[0],trains:all.filter(x=>Math.floor(x.dep)>=after)};
+}
+let P=null; // state of the last search
+function priceLeg(pk,dist,ret){
+  const base=pk?peakFare(dist):offFare(dist),m=ret?0.9:1;
+  const ae=r10(base*m*(P.rc?2/3:1)),ce=r10(base*m*0.5);
+  return {ae,ce,total:ae*P.ad+ce*P.ch};
+}
+function card(J,x,i,leg,day){
+  const pk=isPeak(day,x.dep),pr=priceLeg(pk,J.dist,leg!=="s");
+  const stops=J.L.slice(J.ia,J.ib+1);
+  const lbl=leg==="s"?"single, total":leg==="o"?"outward, total":"return, total";
+  const lines=(P.ad?'<tr><td>'+P.ad+' adult'+(P.ad>1?'s':'')+(P.rc?' with railcard':'')+' × '+gbp(pr.ae)+'</td><td class="t">'+gbp(pr.ae*P.ad)+'</td></tr>':'')+
+    (P.ch?'<tr><td>'+P.ch+' child'+(P.ch>1?'ren':'')+' × '+gbp(pr.ce)+'</td><td class="t">'+gbp(pr.ce*P.ch)+'</td></tr>':'');
+  return '<details class="trip" data-leg="'+leg+'" data-i="'+i+'"><summary><span class="tt t">'+fmt(x.dep)+'<small>to</small>'+fmt(x.arr)+'</span>'+
+    '<span class="meta"><span>'+x.h+'</span><span>'+dur(J.len)+'</span><span class="pill'+(pk?' pk':'')+'">'+(pk?'Peak':'Off-peak')+'</span>'+(leg!=="s"?'<span class="pill chosen">Chosen</span><span class="pill gone">Leaves before you arrive</span>':'')+'</span>'+
+    '<span class="price"><b class="t">'+gbp(pr.total)+'</b><span>'+lbl+'</span></span></summary>'+
+    '<div class="tdetail"><ol class="calls">'+stops.map((s,j)=>'<li><span>'+s.n+'</span><span class="t">'+fmt((j===stops.length-1?s.arr:s.dep)+x.off)+'</span></li>').join("")+'</ol>'+
+    '<div><table class="fare"><tbody>'+lines+'<tr class="tot"><td>'+(leg==="s"?'Total single':leg==="o"?'Outward total':'Return total')+'</td><td class="t">'+gbp(pr.total)+'</td></tr></tbody></table>'+
+    '<p class="note">'+(pk?'Peak fare: this train leaves in the busy hours. Off-peak trains cost '+gbp(offFare(J.dist))+' per adult single.':'Off-peak fare. Peak trains cost '+gbp(peakFare(J.dist))+' per adult single.')+(leg!=="s"?' Return tickets are 10% off each way.':'')+' No booking fee.</p>'+
+    (leg!=="s"?'<button type="button" class="btn main pick">'+(leg==="o"?'Choose this outward train':'Choose this return train')+'</button>':'')+'</div></div></details>';
+}
 function search(e){
   if(e)e.preventDefault();
-  const a=+f.value,b=+t.value,ad=+$("ad").value,ch=+$("ch").value,ret=$("ret").value==="r",rc=$("rc").checked;
-  try{localStorage.setItem("pl-plan2",JSON.stringify({f:a,t:b,a:ad,c:ch,r:$("ret").value,rc}))}catch(e){}
+  const a=+f.value,b=+t.value,ret=$("ret").value==="r";
+  P={a,b,ret,ad:+$("ad").value,ch:+$("ch").value,rc:$("rc").checked};
+  try{localStorage.setItem("pl-plan3",JSON.stringify({f:a,t:b,a:P.ad,c:P.ch,r:$("ret").value,rc:P.rc,ra:$("rafter").value}))}catch(e){}
   const out=$("res");
-  if(ad+ch===0){out.innerHTML='<p class="note">Add at least one passenger.</p>';return}
-  const [y,mo,d]=($("date").value||"").split("-").map(Number);
-  const day=y?new Date(y,mo-1,d).getDay():now.getDay();
+  if(P.ad+P.ch===0){out.innerHTML='<p class="note">Add at least one passenger.</p>';return}
+  const d1=$("date").value||iso(now),d2=$("rdate").value||d1;
   const after=$("after").value?toM($("after").value):0;
-  const south=a>b,L=south?SB:N,codes=south?HU:HC;
-  const ia=L.findIndex(s=>s.n===ST[a].n),ib=L.findIndex(s=>s.n===ST[b].n);
-  const dist=Math.abs(ST[b].mi-ST[a].mi),len=L[ib].arr-L[ia].dep;
-  const stops=L.slice(ia,ib+1);
-  const trains=codes.map((h,k)=>({h,k,dep:L[ia].dep+60*k,arr:L[ib].arr+60*k})).filter(x=>Math.floor(x.dep)>=after);
-  const head='<div class="rhead"><h3>'+ST[a].n+' to '+ST[b].n+'</h3><p>'+dur(len)+' · direct · '+(stops.length===2?'non-stop':(stops.length-2)+' stop'+(stops.length>3?'s':'')+' in between')+'</p></div>';
-  if(!trains.length){out.innerHTML=head+'<p class="note">There are no more trains after '+fmt(after)+' that day. The first train from '+ST[a].n+' leaves at '+fmt(L[ia].dep)+'.</p>';return}
-  out.innerHTML=head+trains.map(x=>{
-    const pk=isPeak(day,x.dep),base=pk?peakFare(dist):offFare(dist),mult=ret?1.8:1;
-    const adultEach=r10(base*mult*(rc?2/3:1)),childEach=r10(base*mult*0.5);
-    const total=adultEach*ad+childEach*ch;
-    const lines=(ad?'<tr><td>'+ad+' adult'+(ad>1?'s':'')+(rc?' with railcard':'')+' × '+gbp(adultEach)+'</td><td class="t">'+gbp(adultEach*ad)+'</td></tr>':'')+
-      (ch?'<tr><td>'+ch+' child'+(ch>1?'ren':'')+' × '+gbp(childEach)+'</td><td class="t">'+gbp(childEach*ch)+'</td></tr>':'');
-    return '<details class="trip"><summary><span class="tt t">'+fmt(x.dep)+'<small>to</small>'+fmt(x.arr)+'</span>'+
-      '<span class="meta"><span>'+x.h+'</span><span>'+dur(len)+'</span><span class="pill'+(pk?' pk':'')+'">'+(pk?'Peak':'Off-peak')+'</span></span>'+
-      '<span class="price"><b class="t">'+gbp(total)+'</b><span>'+(ret?'return':'single')+', total</span></span></summary>'+
-      '<div class="tdetail"><ol class="calls">'+stops.map((s,i)=>'<li><span>'+s.n+'</span><span class="t">'+fmt((i===stops.length-1?s.arr:s.dep)+60*x.k)+'</span></li>').join("")+'</ol>'+
-      '<div><table class="fare"><tbody>'+lines+'<tr class="tot"><td>Total '+(ret?'return':'single')+'</td><td class="t">'+gbp(total)+'</td></tr></tbody></table>'+
-      '<p class="note">'+(pk?'Peak fare: this train leaves in the busy hours. Off-peak trains on this route cost '+gbp(offFare(dist))+' per adult single.':'Off-peak fare. Peak trains on this route cost '+gbp(peakFare(dist))+' per adult single.')+' No booking fee. Buy at the station or on board.</p></div></div></details>';
-  }).join("");
+  const O=journeys(a,b,after);
+  P.day1=dayOf(d1);P.same=d1===d2;P.O=O;
+  const head=(J,x,y,when)=>'<div class="rhead"><h3>'+x+' to '+y+'</h3><p>'+when+' · '+dur(J.len)+' · direct · '+(J.ib-J.ia===1?'non-stop':(J.ib-J.ia-1)+' stop'+(J.ib-J.ia>2?'s':'')+' in between')+'</p></div>';
+  const none=(J,x,t0)=>'<p class="note">No more trains from '+x+' after '+fmt(t0)+' that day. The first one leaves at '+fmt(J.first.dep)+'.</p>';
+  let html=(ret?'<h3 class="legh">Outward</h3>':'')+head(O,ST[a].n,ST[b].n,longDate(d1));
+  html+=O.trains.length?O.trains.map((x,i)=>card(O,x,i,ret?"o":"s",P.day1)).join(""):none(O,ST[a].n,after);
+  if(ret){
+    if(d2<d1){out.innerHTML=html+'<p class="note">The return date must be on or after the outward date.</p>';return}
+    const rafter=$("rafter").value?toM($("rafter").value):0;
+    const B=journeys(b,a,rafter);
+    P.day2=dayOf(d2);P.B=B;
+    html+='<h3 class="legh">Return</h3>'+head(B,ST[b].n,ST[a].n,longDate(d2));
+    html+=B.trains.length?B.trains.map((x,i)=>card(B,x,i,"r",P.day2)).join(""):none(B,ST[b].n,rafter);
+    html+='<div class="rtotal" id="rtot" aria-live="polite"></div>';
+    P.so=O.trains.length?0:-1;P.sr=-1;
+  }
+  out.innerHTML=html;
+  if(ret)pick();
 }
+// keep the chosen outward and return trains valid and show the total
+function pick(){
+  const O=P.O,B=P.B,o=O.trains[P.so];
+  const ok=i=>!(P.same&&o&&B.trains[i].dep<o.arr);
+  if(P.sr<0||!ok(P.sr))P.sr=B.trains.findIndex((x,i)=>ok(i));
+  document.querySelectorAll('#res .trip').forEach(el=>{
+    const i=+el.dataset.i,leg=el.dataset.leg;
+    el.classList.toggle("sel",leg==="o"?i===P.so:i===P.sr);
+    const gone=leg==="r"&&!ok(i);el.classList.toggle("gone",gone);
+    const btn=el.querySelector(".pick");if(btn)btn.disabled=gone;
+  });
+  const tot=$("rtot");if(!tot)return;
+  if(!o){tot.innerHTML='<span>No outward train found. Try an earlier time or another date.</span>';return}
+  if(P.sr<0){tot.innerHTML='<span>No return train leaves '+ST[P.b].n+' after you arrive at '+fmt(o.arr)+'. Try a later return date.</span>';return}
+  const r=B.trains[P.sr];
+  const po=priceLeg(isPeak(P.day1,o.dep),O.dist,true).total,prr=priceLeg(isPeak(P.day2,r.dep),B.dist,true).total;
+  tot.innerHTML='<span>Out '+fmt(o.dep)+' ('+o.h+') '+gbp(po)+'<br>Back '+fmt(r.dep)+' ('+r.h+') '+gbp(prr)+'</span><span class="sum"><b class="t">'+gbp(po+prr)+'</b>return, all passengers</span>';
+}
+$("res").addEventListener("click",e=>{
+  const btn=e.target.closest(".pick");if(!btn||btn.disabled)return;
+  const el=btn.closest(".trip");
+  if(el.dataset.leg==="o")P.so=+el.dataset.i;else P.sr=+el.dataset.i;
+  el.open=false;pick();
+});
 $("pform").addEventListener("submit",search);
+$("ret").addEventListener("change",showRet);
 ["rc","ret","ad","ch"].forEach(id=>$(id).addEventListener("change",()=>{if($("res").innerHTML)search()}));
 
 // next departures from each end
@@ -459,7 +532,7 @@ function nextDep(){
   [[N,HC,"nextT","nextL","London Baker Street"],[SB,HU,"nextT2","nextL2","Manchester Piccadilly"]].forEach(([L,codes,bt,bl,name])=>{
     const k=codes.findIndex((h,i)=>L[0].dep+60*i>=m);
     if(k<0){$(bt).textContent=fmt(L[0].dep);$(bl).textContent="First train tomorrow from "+name}
-    else{$(bt).textContent=fmt(L[0].dep+60*k);$(bl).textContent="Next from "+name+" ("+codes[k]+")"}
+    else{$(bt).textContent=fmt(L[0].dep+60*k);$(bl).textContent="Next from "+name+" ("+codes[k]+(L===SB&&TS[k].to<SB.length-1?", to Birmingham International":"")+")"}
   });
 }
 nextDep();setInterval(nextDep,30000);
